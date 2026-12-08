@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { OverviewPage, CopilotPage, ChatHistoryPage, DocumentsPage, KnowledgeBasePage, CollectionsPage, SearchRetrievalPage } from '@/pages/workspace-intelligence';
 import { UsageAnalyticsPage, PerformancePage, ReportsPage, RetrievalAnalyticsPage, ProcessingDocumentsPage, LiveActivityPage, AlertsPage } from '@/pages/analytics';
 import { RAGDiagnosticsPage, WorkflowMonitorPage, AIEvaluationPage } from '@/pages/intelligence';
@@ -18,7 +18,7 @@ export type PageContext = {
   orgName: string;
 };
 
-type PageComponent = (context: PageContext) => ReactNode;
+type PageComponent = ComponentType<PageContext>;
 
 export const pageRegistry: Record<string, PageComponent> = {
   'overview': OverviewPage,
@@ -59,7 +59,6 @@ export const pageRegistry: Record<string, PageComponent> = {
 };
 
 export function renderPage(page: string, context: PageContext): ReactNode {
-  const component = pageRegistry[page];
-  if (!component) return <OverviewPage {...context} />;
-  return component(context);
+  const Page = pageRegistry[page] ?? OverviewPage;
+  return <Page {...context} />;
 }
