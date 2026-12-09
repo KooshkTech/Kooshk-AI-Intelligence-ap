@@ -23,23 +23,29 @@ import {
 } from 'lucide-react';
 import { Panel } from '@/components/panel';
 import { ModuleState } from '@/components/module-state';
-import { DataTable, FilterBar, PageHeader, PendingNotice, StatePanel } from '@/components/ui';
+import { DataTable, FilterBar, PageHeader, PendingNotice, StatePanel, StatusTag } from '@/components/ui';
 import { MiniChart, BarChart, Donut } from '@/components/visuals';
 import { demoAnalyticsData, demoDocuments } from '@/data/demo';
+import { useI18n } from '@/i18n/config';
 import type { PageContext } from '@/pages/registry';
 
-const DATE_RANGES = ['Last 7 days', 'Last 30 days', 'Last quarter'] as const;
+const DATE_RANGE_KEYS = [
+  { id: '7d', key: 'analytics.range7' },
+  { id: '30d', key: 'analytics.range30' },
+  { id: 'quarter', key: 'analytics.rangeQuarter' },
+] as const;
 
-function RangeBar({ notice = 'Date ranges filter the demo rows below; no live query is performed.' }: { notice?: string }) {
-  const [range, setRange] = useState<(typeof DATE_RANGES)[number]>('Last 7 days');
+function RangeBar({ notice }: { notice?: string }) {
+  const { t } = useI18n();
+  const [range, setRange] = useState<(typeof DATE_RANGE_KEYS)[number]['id']>('7d');
   return (
     <div className="range-bar">
-      <div className="range-options" role="group" aria-label="Date range">
-        {DATE_RANGES.map((option) => (
-          <button key={option} className={`range-option ${range === option ? 'selected' : ''}`} onClick={() => setRange(option)}>{option}</button>
+      <div className="range-options" role="group" aria-label={t('analytics.rangeLabel')}>
+        {DATE_RANGE_KEYS.map((option) => (
+          <button key={option.id} className={`range-option ${range === option.id ? 'selected' : ''}`} onClick={() => setRange(option.id)}>{t(option.key)}</button>
         ))}
       </div>
-      <span className="range-note"><Filter size={12} /> {notice}</span>
+      <span className="range-note"><Filter size={12} /> {notice ?? t('analytics.rangeNotice')}</span>
     </div>
   );
 }
@@ -49,11 +55,12 @@ function DemoStrip({ children }: { children: string }) {
 }
 
 function UnavailableGrid({ items }: { items: { label: string; reason: string }[] }) {
+  const { t } = useI18n();
   return (
     <div className="unavailable-grid">
       {items.map((item) => (
         <div className="unavailable-cell" key={item.label}>
-          <div><span>{item.label}</span><strong>Unavailable</strong></div>
+          <div><span>{item.label}</span><strong>{t('common.unavailable')}</strong></div>
           <small>{item.reason}</small>
         </div>
       ))}
@@ -62,85 +69,89 @@ function UnavailableGrid({ items }: { items: { label: string; reason: string }[]
 }
 
 export function ProcessingDocumentsPage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   const processing = demoDocuments.filter((doc) => doc.status !== 'Indexed');
   return (
     <Panel className="page-panel">
-      <PageHeader icon={Sparkles} eyebrow="KNOWLEDGE MANAGEMENT" title="Processing Queue" description="Documents currently being processed or awaiting review (demo sample)." />
+      <PageHeader icon={Sparkles} eyebrow={t('section.knowledge').toUpperCase()} title={t('analytics.processingTitle')} description={t('analytics.processingDesc')} />
       <ModuleState state={state} actions={actions}>
         {processing.length > 0 ? (
           <DataTable
-            columns={['Document', 'Owner', 'Status', 'Updated']}
+            columns={[t('docs.colDocument'), t('docs.colOwner'), t('docs.colStatus'), t('docs.colUpdated')]}
             rows={processing.map((doc) => ({
               key: doc.name,
               cells: [<strong key="name">{doc.name}</strong>, doc.owner, <StatusTag key="s" status={doc.status} />, doc.updated],
             }))}
           />
         ) : (
-          <StatePanel state="empty" title="Nothing processing" message="All demo documents are indexed." actions={actions} />
+          <StatePanel state="empty" title={t('analytics.processingEmptyTitle')} message={t('analytics.processingEmptyMsg')} actions={actions} />
         )}
       </ModuleState>
-      <PendingNotice>Real processing status requires a verified document pipeline contract.</PendingNotice>
+      <PendingNotice>{t('analytics.processingPending')}</PendingNotice>
     </Panel>
   );
 }
 
 export function LiveActivityPage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   return (
     <Panel className="page-panel">
-      <PageHeader icon={Network} eyebrow="INTELLIGENCE" title="Live Activity" description="Real-time activity feed." />
+      <PageHeader icon={Network} eyebrow={t('section.intelligence').toUpperCase()} title={t('nav.liveActivity')} description={t('analytics.liveActivityDesc')} />
       <ModuleState state={state} actions={actions}>
-        <StatePanel state="unavailable" title="Live activity is not connected yet" message="Streaming activity requires a verified backend event contract." actions={actions} />
+        <StatePanel state="unavailable" title={t('analytics.liveActivityUnavailTitle')} message={t('analytics.liveActivityUnavailMsg')} actions={actions} />
       </ModuleState>
     </Panel>
   );
 }
 
 export function AlertsPage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   return (
     <Panel className="page-panel">
-      <PageHeader icon={AlertCircle} eyebrow="ANALYTICS" title="Alerts" description="Threshold and anomaly alerts." />
+      <PageHeader icon={AlertCircle} eyebrow={t('section.analytics').toUpperCase()} title={t('nav.alerts')} description={t('analytics.alertsDesc')} />
       <ModuleState state={state} actions={actions}>
-        <StatePanel state="empty" title="No alerts configured" message="Alert rules will appear here once the alerting contract is connected." actions={actions} />
+        <StatePanel state="empty" title={t('analytics.alertsEmptyTitle')} message={t('analytics.alertsEmptyMsg')} actions={actions} />
       </ModuleState>
-      <PendingNotice>Alert evaluation is a backend capability that is not connected yet.</PendingNotice>
+      <PendingNotice>{t('analytics.alertsPending')}</PendingNotice>
     </Panel>
   );
 }
 
-export function UsageAnalyticsPage({ state, actions, notify }: PageContext) {
+export function UsageAnalyticsPage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState('');
   const usage = demoAnalyticsData.usage;
   const history = usage.history.filter((row) => `${row.day} ${row.requests} ${row.tokens}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <Panel className="page-panel">
-      <PageHeader icon={BarChart3} eyebrow="ANALYTICS" title="Usage Analytics" description="Consumption overview with sample data clearly separated from anything the backend actually measures." />
+      <PageHeader icon={BarChart3} eyebrow={t('section.analytics').toUpperCase()} title={t('nav.usageAnalytics')} description={t('analytics.usageDesc')} />
       <ModuleState state={state} actions={actions}>
-        <DemoStrip>All numbers on this page are demo samples. No usage-metering endpoint is connected, so nothing here reflects your deployment.</DemoStrip>
+        <DemoStrip>{t('analytics.usageDemoStrip')}</DemoStrip>
         <RangeBar />
 
         <div className="module-stats">
-          <div className="mini-stat"><div className="mini-stat-icon blue"><Network size={18} /></div><div><span>Total AI requests (demo)</span><strong>{usage.totalRequests}</strong><small>Sample period</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon orange"><Zap size={18} /></div><div><span>Token consumption (demo)</span><strong>{usage.tokens}</strong><small>Sample period</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon green"><Database size={18} /></div><div><span>Cache hit rate (demo)</span><strong>{usage.cacheHitRate}</strong><small>Not measured live</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon purple"><TrendingUp size={18} /></div><div><span>Est. cost / savings (demo)</span><strong>{usage.cost}</strong><small>Savings not verifiable</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon blue"><Network size={18} /></div><div><span>{t('analytics.totalRequestsDemo')}</span><strong>{usage.totalRequests}</strong><small>{t('analytics.samplePeriod')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon orange"><Zap size={18} /></div><div><span>{t('analytics.tokenConsumptionDemo')}</span><strong>{usage.tokens}</strong><small>{t('analytics.samplePeriod')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon green"><Database size={18} /></div><div><span>{t('analytics.cacheHitRateDemo')}</span><strong>{usage.cacheHitRate}</strong><small>{t('analytics.notMeasuredLive')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon purple"><TrendingUp size={18} /></div><div><span>{t('analytics.estCostDemo')}</span><strong>{usage.cost}</strong><small>{t('analytics.savingsNotVerifiable')}</small></div></div>
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Daily &amp; monthly usage trends</h3><p>Illustrative shape only — no live series exists until a metering contract is verified.</p></div>
-            <span className="mode-pill demo">Demo chart</span>
+            <div><h3>{t('analytics.trendsTitle')}</h3><p>{t('analytics.trendsDesc')}</p></div>
+            <span className="mode-pill demo">{t('common.demoChart')}</span>
           </div>
           <div className="chart-pair">
-            <div className="chart-block"><MiniChart label="Illustrative daily requests" /><span>Daily requests (sample)</span></div>
-            <div className="chart-block"><BarChart label="Illustrative monthly token distribution" /><span>Monthly tokens (sample)</span></div>
+            <div className="chart-block"><MiniChart label={t('analytics.dailyRequestsLabel')} /><span>{t('analytics.dailyRequestsCaption')}</span></div>
+            <div className="chart-block"><BarChart label={t('analytics.monthlyTokensLabel')} /><span>{t('analytics.monthlyTokensCaption')}</span></div>
           </div>
         </div>
 
         <div className="compare-grid">
           <div className="compare-column">
-            <div className="compare-head"><strong>Usage by organization</strong><span className="mode-pill demo">Demo</span></div>
+            <div className="compare-head"><strong>{t('analytics.usageByOrg')}</strong><span className="mode-pill demo">{t('common.demo')}</span></div>
             <DataTable
-              columns={['Organization', 'Requests', 'Share']}
+              columns={[t('analytics.colOrganization'), t('analytics.colRequests'), t('analytics.colShare')]}
               rows={usage.byOrg.map((org) => ({
                 key: org.name,
                 cells: [<strong key="n">{org.name}</strong>, org.requests, <div key="s" className="score-track"><div className="score-fill good" style={{ width: `${org.share}%` }} /></div>],
@@ -148,19 +159,19 @@ export function UsageAnalyticsPage({ state, actions, notify }: PageContext) {
             />
           </div>
           <div className="compare-column">
-            <div className="compare-head"><strong>Usage by model</strong><span className="mode-pill demo">Demo</span></div>
-            <div className="unavailable-note"><Info size={14} /> The backend does not yet report which models served requests, so the model breakdown is intentionally left empty rather than guessed.</div>
-            <StatePanel state="empty" title="No model breakdown available" message="Model-level usage will appear once the backend meters and reports it." />
+            <div className="compare-head"><strong>{t('analytics.usageByModel')}</strong><span className="mode-pill demo">{t('common.demo')}</span></div>
+            <div className="unavailable-note"><Info size={14} /> {t('analytics.modelUnavailableNote')}</div>
+            <StatePanel state="empty" title={t('analytics.noModelTitle')} message={t('analytics.noModelMsg')} />
           </div>
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Usage history</h3><p>Sample daily rows. A verified metering contract will replace these with real records.</p></div>
+            <div><h3>{t('analytics.usageHistoryTitle')}</h3><p>{t('analytics.usageHistoryDesc')}</p></div>
           </div>
-          <FilterBar value={filter} onChange={setFilter} placeholder="Search usage history" />
+          <FilterBar value={filter} onChange={setFilter} placeholder={t('analytics.searchUsage')} />
           <DataTable
-            columns={['Day', 'Requests', 'Tokens', 'Est. cost', 'Cache hits']}
+            columns={[t('analytics.colDay'), t('analytics.colRequests'), t('analytics.colTokens'), t('analytics.colEstCost'), t('analytics.colCacheHits')]}
             rows={history.map((row) => ({
               key: row.day,
               cells: [<strong key="d">{row.day}</strong>, row.requests, row.tokens, row.cost, row.cacheHits],
@@ -168,67 +179,75 @@ export function UsageAnalyticsPage({ state, actions, notify }: PageContext) {
           />
         </div>
 
-        <PendingNotice>Total requests, token accounting, cache hit rates, cost/savings, and per-organization metering all require a verified backend usage contract. Until then every value above is a labeled sample.</PendingNotice>
+        <PendingNotice>{t('analytics.usagePending')}</PendingNotice>
       </ModuleState>
-      {notify ? null : null}
     </Panel>
   );
 }
 
 export function PerformancePage({ state, actions }: PageContext) {
+  const { t } = useI18n();
+  const serviceNames = [
+    t('health.svc.fastapi'),
+    t('health.svc.postgres'),
+    t('health.svc.qdrant'),
+    t('health.svc.redis'),
+    t('health.svc.langgraph'),
+  ];
   return (
     <Panel className="page-panel">
-      <PageHeader icon={Gauge} eyebrow="ANALYTICS" title="Performance" description="Latency, throughput, and reliability signals — shown only when the backend actually reports them." />
+      <PageHeader icon={Gauge} eyebrow={t('section.analytics').toUpperCase()} title={t('nav.performance')} description={t('perf.desc')} />
       <ModuleState state={state} actions={actions}>
-        <DemoStrip>No performance endpoint is verified, so every panel below stays empty instead of showing plausible-looking numbers.</DemoStrip>
+        <DemoStrip>{t('perf.demoStrip')}</DemoStrip>
 
         <div className="module-stats">
-          <div className="mini-stat"><div className="mini-stat-icon blue"><Timer size={18} /></div><div><span>API response time</span><strong>—</strong><small>Not measured</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon purple"><Cpu size={18} /></div><div><span>Throughput</span><strong>—</strong><small>Not measured</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon orange"><AlertCircle size={18} /></div><div><span>Error rate</span><strong>—</strong><small>Not measured</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon blue"><Timer size={18} /></div><div><span>{t('perf.responseTime')}</span><strong>—</strong><small>{t('common.notMeasured')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon purple"><Cpu size={18} /></div><div><span>{t('perf.throughput')}</span><strong>—</strong><small>{t('common.notMeasured')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon orange"><AlertCircle size={18} /></div><div><span>{t('perf.errorRate')}</span><strong>—</strong><small>{t('common.notMeasured')}</small></div></div>
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Latency percentiles (P50 / P95 / P99)</h3><p>Percentile breakdowns will render here from real measurements.</p></div>
-            <span className="mode-pill demo">Awaiting data</span>
+            <div><h3>{t('perf.percentilesTitle')}</h3><p>{t('perf.percentilesDesc')}</p></div>
+            <span className="mode-pill demo">{t('perf.awaitingData')}</span>
           </div>
-          <div className="unavailable-note"><Info size={14} /> Percentiles, averages, and trends require backend instrumentation that is not connected yet. Estimated latencies are deliberately not shown.</div>
+          <div className="unavailable-note"><Info size={14} /> {t('perf.percentilesNote')}</div>
           <UnavailableGrid items={[
-            { label: 'Average latency', reason: 'Requires verified timing telemetry' },
-            { label: 'P95 / P99 latency', reason: 'Requires verified timing telemetry' },
-            { label: 'Request throughput', reason: 'Requires verified counters' },
-            { label: 'Failed requests', reason: 'Requires verified error reporting' },
+            { label: t('perf.avgLatency'), reason: t('perf.requiresTiming') },
+            { label: t('perf.p95Latency'), reason: t('perf.requiresTiming') },
+            { label: t('perf.reqThroughput'), reason: t('perf.requiresCounters') },
+            { label: t('perf.failedReqs'), reason: t('perf.requiresErrors') },
           ]} />
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Service health indicators</h3><p>Static view of what the platform depends on. No health endpoint is verified.</p></div>
+            <div><h3>{t('perf.healthIndicatorsTitle')}</h3><p>{t('perf.healthIndicatorsDesc')}</p></div>
           </div>
           <div className="health-grid">
-            {['FastAPI service', 'PostgreSQL', 'Qdrant', 'Redis', 'LangGraph workers'].map((service) => (
+            {serviceNames.map((service) => (
               <div className="health-row" key={service}>
                 <div className="cache-icon"><Server size={16} /></div>
-                <div><strong>{service}</strong><span>Status requires a verified health endpoint</span></div>
-                <strong className="cache-value">Unknown</strong>
+                <div><strong>{service}</strong><span>{t('perf.requiresHealth')}</span></div>
+                <strong className="cache-value">{t('common.unknown')}</strong>
               </div>
             ))}
           </div>
         </div>
 
-        <PendingNotice>When a performance contract exists, this page will show measured latency percentiles, throughput, error rates, and trends — never estimates.</PendingNotice>
+        <PendingNotice>{t('perf.pending')}</PendingNotice>
       </ModuleState>
     </Panel>
   );
 }
 
 export function ReportsPage({ state, actions, notify }: PageContext) {
+  const { t } = useI18n();
   const [category, setCategory] = useState('All');
   const [filter, setFilter] = useState('');
   const [previewId, setPreviewId] = useState<string | null>(null);
   const reports = demoAnalyticsData.reports;
-  const categories = ['All', ...new Set(reports.map((report) => report.category))];
+  const categories = [...new Set(reports.map((report) => report.category))];
   const filtered = reports
     .filter((report) => (category === 'All' ? true : report.category === category))
     .filter((report) => `${report.name} ${report.category}`.toLowerCase().includes(filter.toLowerCase()));
@@ -236,35 +255,36 @@ export function ReportsPage({ state, actions, notify }: PageContext) {
     <Panel className="page-panel">
       <PageHeader
         icon={FileText}
-        eyebrow="ANALYTICS"
-        title="Enterprise Reports"
-        description="Report definitions and previews. Generating and downloading reports needs a backend contract, so export is intentionally inert."
-        action="Generate report"
-        onAction={() => notify('Report generation requires a verified backend contract — nothing was generated')}
+        eyebrow={t('section.analytics').toUpperCase()}
+        title={t('reports.title')}
+        description={t('reports.desc')}
+        action={t('reports.generateAction')}
+        onAction={() => notify(t('reports.generateToast'))}
       />
       <ModuleState state={state} actions={actions}>
-        <DemoStrip>All report rows are demo definitions. No report has ever been generated, and no file can be downloaded from this page yet.</DemoStrip>
-        <RangeBar notice="The selected range will apply to real report generation once a backend contract exists." />
+        <DemoStrip>{t('reports.demoStrip')}</DemoStrip>
+        <RangeBar notice={t('reports.rangeNotice')} />
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Report categories</h3><p>Four planned report families.</p></div>
+            <div><h3>{t('reports.categoriesTitle')}</h3><p>{t('reports.categoriesDesc')}</p></div>
           </div>
           <div className="category-grid">
-            <div className="category-card"><Globe size={16} /><strong>Usage reports</strong><span>Consumption by period and org</span></div>
-            <div className="category-card"><Search size={16} /><strong>RAG performance reports</strong><span>Retrieval and citation quality</span></div>
-            <div className="category-card"><FlaskConical size={16} /><strong>AI evaluation reports</strong><span>Score history across datasets</span></div>
-            <div className="category-card"><Database size={16} /><strong>Organization reports</strong><span>Members, roles, and activity</span></div>
+            <div className="category-card"><Globe size={16} /><strong>{t('reports.catUsage')}</strong><span>{t('reports.catUsageDesc')}</span></div>
+            <div className="category-card"><Search size={16} /><strong>{t('reports.catRag')}</strong><span>{t('reports.catRagDesc')}</span></div>
+            <div className="category-card"><FlaskConical size={16} /><strong>{t('reports.catEval')}</strong><span>{t('reports.catEvalDesc')}</span></div>
+            <div className="category-card"><Database size={16} /><strong>{t('reports.catOrg')}</strong><span>{t('reports.catOrgDesc')}</span></div>
           </div>
         </div>
 
-        <FilterBar value={filter} onChange={setFilter} placeholder="Search reports">
-          <select className="status-filter" value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filter by category">
-            {categories.map((option) => <option key={option}>{option}</option>)}
+        <FilterBar value={filter} onChange={setFilter} placeholder={t('reports.searchPlaceholder')}>
+          <select className="status-filter" value={category} onChange={(event) => setCategory(event.target.value)} aria-label={t('reports.filterLabel')}>
+            <option value="All">{t('common.all')}</option>
+            {categories.map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
         </FilterBar>
         <DataTable
-          columns={['Report', 'Category', 'Period', 'Status', 'Actions']}
+          columns={[t('reports.colReport'), t('reports.colCategory'), t('reports.colPeriod'), t('reports.colStatus'), t('reports.colActions')]}
           rows={filtered.map((report) => ({
             key: report.id,
             cells: [
@@ -273,8 +293,8 @@ export function ReportsPage({ state, actions, notify }: PageContext) {
               report.period,
               <span key="s" className="not-instrumented">{report.status}</span>,
               <div key="a" className="table-actions">
-                <button className="text-link" onClick={() => setPreviewId(previewId === report.id ? null : report.id)}>{previewId === report.id ? 'Hide preview' : 'Preview'}</button>
-                <button className="text-link" onClick={() => notify(`Export for ${report.name} is unavailable — no report service is connected yet`)}>Export</button>
+                <button className="text-link" onClick={() => setPreviewId(previewId === report.id ? null : report.id)}>{previewId === report.id ? t('common.hidePreview') : t('common.preview')}</button>
+                <button className="text-link" onClick={() => notify(t('reports.exportUnavailable', { name: report.name }))}>{t('common.export')}</button>
               </div>,
             ],
           }))}
@@ -284,104 +304,105 @@ export function ReportsPage({ state, actions, notify }: PageContext) {
           if (!report) return null;
           return (
             <div className="report-preview">
-              <div className="execution-detail-head"><strong>{report.name}</strong><span className="not-instrumented">Preview · sample layout</span></div>
+              <div className="execution-detail-head"><strong>{report.name}</strong><span className="not-instrumented">{t('reports.previewBadge')}</span></div>
               <span>{report.description}</span>
               <div className="report-preview-body">
-                <div><span>Sections</span><strong>{report.sections.join(' · ')}</strong></div>
-                <div><span>Data basis</span><strong>Demo sample — no live measurement feeds this preview</strong></div>
+                <div><span>{t('reports.sections')}</span><strong>{report.sections.join(' · ')}</strong></div>
+                <div><span>{t('reports.dataBasis')}</span><strong>{t('reports.dataBasisValue')}</strong></div>
               </div>
             </div>
           );
         })()}
 
-        <PendingNotice>Report generation, scheduling, previews of real data, and export/download all require a verified backend reporting contract. The Export button explains this instead of pretending to download a file.</PendingNotice>
+        <PendingNotice>{t('reports.pending')}</PendingNotice>
       </ModuleState>
     </Panel>
   );
 }
 
 export function RetrievalAnalyticsPage({ state, actions, ragLive }: PageContext) {
+  const { t } = useI18n();
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compareB, setCompareB] = useState<string | null>(null);
   const retrieval = demoAnalyticsData.retrieval;
   return (
     <Panel className="page-panel">
-      <PageHeader icon={TrendingUp} eyebrow="INTELLIGENCE" title="Retrieval Analytics" description="Retrieval volume, distributions, and quality trends — measured values only, with sample data labeled." />
+      <PageHeader icon={TrendingUp} eyebrow={t('section.intelligence').toUpperCase()} title={t('nav.retrievalAnalytics')} description={t('retrieval.desc')} />
       <ModuleState state={state} actions={actions}>
-        <DemoStrip>Retrieval telemetry is not connected. Volume, distributions, and trends below are demo samples; the comparison interface is interactive but compares sample runs.</DemoStrip>
+        <DemoStrip>{t('retrieval.demoStrip')}</DemoStrip>
         <RangeBar />
 
         <div className="module-stats">
-          <div className="mini-stat"><div className="mini-stat-icon blue"><Search size={18} /></div><div><span>Retrieval requests (demo)</span><strong>{retrieval.requests}</strong><small>Sample period</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon green"><CheckCircle2 size={18} /></div><div><span>Avg. relevance (demo)</span><strong>{retrieval.avgRelevance}</strong><small>Not measured live</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon orange"><Clock3 size={18} /></div><div><span>Retrieval latency (demo)</span><strong>{retrieval.latency}</strong><small>Not measured live</small></div></div>
-          <div className="mini-stat"><div className="mini-stat-icon purple"><Layers size={18} /></div><div><span>Chunks indexed</span><strong>Unknown</strong><small>Backend does not report</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon blue"><Search size={18} /></div><div><span>{t('retrieval.requestsDemo')}</span><strong>{retrieval.requests}</strong><small>{t('analytics.samplePeriod')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon green"><CheckCircle2 size={18} /></div><div><span>{t('retrieval.avgRelevanceDemo')}</span><strong>{retrieval.avgRelevance}</strong><small>{t('analytics.notMeasuredLive')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon orange"><Clock3 size={18} /></div><div><span>{t('retrieval.latencyDemo')}</span><strong>{retrieval.latency}</strong><small>{t('analytics.notMeasuredLive')}</small></div></div>
+          <div className="mini-stat"><div className="mini-stat-icon purple"><Layers size={18} /></div><div><span>{t('retrieval.chunksIndexed')}</span><strong>{t('common.unknown')}</strong><small>{t('retrieval.backendDoesNotReport')}</small></div></div>
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Search result &amp; source distribution</h3><p>Illustrative distributions from the demo corpus.</p></div>
-            <span className="mode-pill demo">Demo chart</span>
+            <div><h3>{t('retrieval.distTitle')}</h3><p>{t('retrieval.distDesc')}</p></div>
+            <span className="mode-pill demo">{t('common.demoChart')}</span>
           </div>
           <div className="retrieval-charts">
             <div className="chart-block">
-              <Donut segments={[{ value: 54, color: '#1e6df2' }, { value: 27, color: '#19ad69' }, { value: 12, color: '#e0a021' }, { value: 7, color: '#dfe8f8' }]} centerLabel="Demo" centerSub="sources" />
+              <Donut segments={[{ value: 54, color: 'var(--chart-1)' }, { value: 27, color: 'var(--chart-2)' }, { value: 12, color: 'var(--chart-3)' }, { value: 7, color: 'var(--chart-track)' }]} centerLabel={t('common.demo')} centerSub={t('retrieval.sourcesCenter')} />
               <div className="retrieval-legend">
-                <div><i className="dot blue-dot" />Runbooks <strong>54%</strong></div>
-                <div><i className="dot green-dot" />Standards <strong>27%</strong></div>
-                <div><i className="dot orange-dot" />Policies <strong>12%</strong></div>
-                <div><i className="dot sky-dot" />Other <strong>7%</strong></div>
+                <div><i className="dot blue-dot" />{t('retrieval.legendRunbooks')} <strong>54%</strong></div>
+                <div><i className="dot green-dot" />{t('retrieval.legendStandards')} <strong>27%</strong></div>
+                <div><i className="dot orange-dot" />{t('retrieval.legendPolicies')} <strong>12%</strong></div>
+                <div><i className="dot sky-dot" />{t('retrieval.legendOther')} <strong>7%</strong></div>
               </div>
             </div>
-            <div className="chart-block"><BarChart label="Illustrative search result count distribution" values={[30, 48, 62, 74, 68, 55, 40, 26]} /><span>Results per query (sample)</span></div>
+            <div className="chart-block"><BarChart label={t('retrieval.barLabel')} values={[30, 48, 62, 74, 68, 55, 40, 26]} /><span>{t('retrieval.barCaption')}</span></div>
           </div>
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Search quality trends</h3><p>Relevance over time — sample shape until telemetry is verified.</p></div>
-            <MiniChart label="Illustrative relevance trend" />
+            <div><h3>{t('retrieval.trendsTitle')}</h3><p>{t('retrieval.trendsDesc')}</p></div>
+            <MiniChart label={t('retrieval.trendsLabel')} />
           </div>
         </div>
 
         <div className="technical-panel">
           <div className="technical-header">
-            <div><h3>Retrieval comparison</h3><p>Compare two saved retrieval configurations. The interface works; the data behind it is sample data.</p></div>
+            <div><h3>{t('retrieval.compareTitle')}</h3><p>{t('retrieval.compareDesc')}</p></div>
           </div>
           <div className="compare-grid">
             <div className="compare-column">
-              <div className="compare-head"><strong>Configuration A</strong>
-                <select value={compareA ?? ''} onChange={(event) => setCompareA(event.target.value)} aria-label="Choose configuration A">
-                  <option value="">Choose…</option>
+              <div className="compare-head"><strong>{t('retrieval.configA')}</strong>
+                <select value={compareA ?? ''} onChange={(event) => setCompareA(event.target.value)} aria-label={t('retrieval.chooseA')}>
+                  <option value="">{t('retrieval.chooseOption')}</option>
                   {retrieval.configs.map((config) => <option key={config.id} value={config.id}>{config.name}</option>)}
                 </select>
               </div>
               {compareA ? (() => { const config = retrieval.configs.find((item) => item.id === compareA)!; return (
                 <>
-                  <div className="score-row"><span>Sample relevance</span><div className="score-track"><div className="score-fill good" style={{ width: `${config.relevance}%` }} /></div><strong>{config.relevance}%</strong></div>
-                  <div className="score-row"><span>Sample latency</span><div className="score-track"><div className="score-fill fair" style={{ width: `${config.latencyScore}%` }} /></div><strong>{config.latency}</strong></div>
+                  <div className="score-row"><span>{t('retrieval.sampleRelevance')}</span><div className="score-track"><div className="score-fill good" style={{ width: `${config.relevance}%` }} /></div><strong>{config.relevance}%</strong></div>
+                  <div className="score-row"><span>{t('retrieval.sampleLatency')}</span><div className="score-track"><div className="score-fill fair" style={{ width: `${config.latencyScore}%` }} /></div><strong>{config.latency}</strong></div>
                 </>
-              ); })() : <div className="compare-placeholder"><span>Select a configuration to see sample scores.</span></div>}
+              ); })() : <div className="compare-placeholder"><span>{t('retrieval.selectPrompt')}</span></div>}
             </div>
             <div className="compare-column">
-              <div className="compare-head"><strong>Configuration B</strong>
-                <select value={compareB ?? ''} onChange={(event) => setCompareB(event.target.value)} aria-label="Choose configuration B">
-                  <option value="">Choose…</option>
+              <div className="compare-head"><strong>{t('retrieval.configB')}</strong>
+                <select value={compareB ?? ''} onChange={(event) => setCompareB(event.target.value)} aria-label={t('retrieval.chooseB')}>
+                  <option value="">{t('retrieval.chooseOption')}</option>
                   {retrieval.configs.map((config) => <option key={config.id} value={config.id}>{config.name}</option>)}
                 </select>
               </div>
               {compareB ? (() => { const config = retrieval.configs.find((item) => item.id === compareB)!; return (
                 <>
-                  <div className="score-row"><span>Sample relevance</span><div className="score-track"><div className="score-fill good" style={{ width: `${config.relevance}%` }} /></div><strong>{config.relevance}%</strong></div>
-                  <div className="score-row"><span>Sample latency</span><div className="score-track"><div className="score-fill fair" style={{ width: `${config.latencyScore}%` }} /></div><strong>{config.latency}</strong></div>
+                  <div className="score-row"><span>{t('retrieval.sampleRelevance')}</span><div className="score-track"><div className="score-fill good" style={{ width: `${config.relevance}%` }} /></div><strong>{config.relevance}%</strong></div>
+                  <div className="score-row"><span>{t('retrieval.sampleLatency')}</span><div className="score-track"><div className="score-fill fair" style={{ width: `${config.latencyScore}%` }} /></div><strong>{config.latency}</strong></div>
                 </>
-              ); })() : <div className="compare-placeholder"><span>Select a configuration to see sample scores.</span></div>}
+              ); })() : <div className="compare-placeholder"><span>{t('retrieval.selectPrompt')}</span></div>}
             </div>
           </div>
-          <span className="table-footnote">Chunk statistics (sizes, overlap, embedding model) are backend configuration not yet exposed, so that panel is omitted rather than filled with guesses.</span>
+          <span className="table-footnote">{t('retrieval.footnote')}</span>
         </div>
 
-        <PendingNotice>Retrieval volume, relevance, latency, and per-source distributions require a verified telemetry contract. {ragLive ? 'Live /query works, but it does not return these measurements.' : 'Live /query is also not connected in this session.'}</PendingNotice>
+        <PendingNotice>{t('retrieval.pending', { detail: ragLive ? t('retrieval.pendingLive') : t('retrieval.pendingDemo') })}</PendingNotice>
       </ModuleState>
     </Panel>
   );

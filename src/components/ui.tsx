@@ -84,28 +84,57 @@ export function DataTable({ columns, rows, emptyMessage }: {
   );
 }
 
-export function FilterBar({ value, onChange, placeholder = 'Search…', children }: {
+export function FilterBar({ value, onChange, placeholder, children }: {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
   children?: ReactNode;
 }) {
+  const { t } = useI18n();
+  const effectivePlaceholder = placeholder ?? t('common.searchPlaceholder');
   return (
     <div className="table-toolbar">
       <div className="search-field">
         <Search size={16} />
-        <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} aria-label={placeholder} />
+        <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={effectivePlaceholder} aria-label={effectivePlaceholder} />
       </div>
       {children}
     </div>
   );
 }
 
+const STATUS_KEY_MAP: Record<string, string> = {
+  Indexed: 'status.indexed',
+  Active: 'status.active',
+  Complete: 'status.complete',
+  Paid: 'status.paid',
+  'Needs review': 'status.needsReview',
+  Pending: 'status.pending',
+  Trial: 'status.trial',
+  Rotating: 'status.rotating',
+  Open: 'status.open',
+  Info: 'status.info',
+  Warning: 'status.warning',
+  Critical: 'status.critical',
+  Processing: 'status.processing',
+  Resolved: 'status.resolved',
+  Monitoring: 'status.monitoring',
+  Paused: 'status.paused',
+  Accepted: 'status.accepted',
+  Expired: 'status.expired',
+  Delivered: 'status.delivered',
+  Failed: 'status.failed',
+  Retrying: 'status.retrying',
+  Running: 'status.running',
+};
+
 export function StatusTag({ status }: { status: string }) {
-  const tone = status === 'Indexed' || status === 'Active' || status === 'Complete' || status === 'Paid' ? 'success'
-    : status === 'Needs review' || status === 'Pending' || status === 'Trial' || status === 'Rotating' ? 'warning'
-    : status === 'Open' || status === 'Info' ? 'info' : 'muted';
-  return <span className={`status-tag ${tone}`}>{status}</span>;
+  const { t } = useI18n();
+  const tone = status === 'Indexed' || status === 'Active' || status === 'Complete' || status === 'Paid' || status === 'Resolved' || status === 'Delivered' || status === 'Accepted' ? 'success'
+    : status === 'Needs review' || status === 'Pending' || status === 'Trial' || status === 'Rotating' || status === 'Monitoring' || status === 'Retrying' ? 'warning'
+    : status === 'Open' || status === 'Info' || status === 'Processing' || status === 'Running' ? 'info' : 'muted';
+  const labelKey = STATUS_KEY_MAP[status];
+  return <span className={`status-tag ${tone}`}>{labelKey ? t(labelKey) : status}</span>;
 }
 
 export function Avatar({ name, className = '' }: { name: string; className?: string }) {

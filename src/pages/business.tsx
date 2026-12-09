@@ -18,6 +18,7 @@ import { ModuleState } from '@/components/module-state';
 import { ConfirmDialog, DataTable, FilterBar, PageHeader, PendingNotice, StatusTag } from '@/components/ui';
 import { demoApiKeys, demoIntegrations, demoInvoices, demoWebhookDeliveries, demoWebhooks, demoPlanUsage } from '@/data/org';
 import { MiniStat } from '@/pages/workspace-intelligence';
+import { useI18n } from '@/i18n/config';
 import type { PageContext } from '@/pages/registry';
 
 function SaaSDemoStrip({ children }: { children: string }) {
@@ -25,62 +26,64 @@ function SaaSDemoStrip({ children }: { children: string }) {
 }
 
 export function PlansUsagePage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   return (
     <Panel className="page-panel">
-      <PageHeader icon={TrendingUp} eyebrow="SAAS MANAGEMENT" title="Plans & Usage" description="Plan entitlements, usage limits, and consumption against them." />
+      <PageHeader icon={TrendingUp} eyebrow={t('section.saas').toUpperCase()} title={t('nav.plansUsage')} description={t('plans.desc')} />
       <ModuleState state={state} actions={actions}>
-        <SaaSDemoStrip>Plan and consumption values are demo samples. No metering or billing endpoint is connected.</SaaSDemoStrip>
+        <SaaSDemoStrip>{t('plans.demoStrip')}</SaaSDemoStrip>
         <div className="module-stats">
-          <MiniStat label="Plan" value={demoPlanUsage.plan} detail={demoPlanUsage.period} icon={Tag} />
-          <MiniStat label="Seats" value={`${demoPlanUsage.seats.used} / ${demoPlanUsage.seats.total}`} detail="Sample consumption" icon={Tag} tone="green" />
-          <MiniStat label="Queries" value={`${demoPlanUsage.queries.used} / ${demoPlanUsage.queries.total}`} detail="Sample consumption" icon={Tag} tone="orange" />
-          <MiniStat label="Storage" value={`${demoPlanUsage.storage.used} / ${demoPlanUsage.storage.total}`} detail="Sample consumption" icon={Tag} tone="blue" />
+          <MiniStat label={t('plans.plan')} value={demoPlanUsage.plan} detail={demoPlanUsage.period} icon={Tag} />
+          <MiniStat label={t('plans.seats')} value={`${demoPlanUsage.seats.used} / ${demoPlanUsage.seats.total}`} detail={t('plans.sampleConsumption')} icon={Tag} tone="green" />
+          <MiniStat label={t('plans.queries')} value={`${demoPlanUsage.queries.used} / ${demoPlanUsage.queries.total}`} detail={t('plans.sampleConsumption')} icon={Tag} tone="orange" />
+          <MiniStat label={t('plans.storage')} value={`${demoPlanUsage.storage.used} / ${demoPlanUsage.storage.total}`} detail={t('plans.sampleConsumption')} icon={Tag} tone="blue" />
         </div>
         <div className="technical-panel">
-          <div className="technical-header"><div><h3>Usage limits</h3><p>How consumption tracks against plan limits (sample values).</p></div><span className="mode-pill demo">Demo</span></div>
+          <div className="technical-header"><div><h3>{t('plans.limitsTitle')}</h3><p>{t('plans.limitsDesc')}</p></div><span className="mode-pill demo">{t('common.demo')}</span></div>
           <div className="org-detail-grid">
-            <div><span>Seats</span><div className="score-track"><div className="score-fill good" style={{ width: '70%' }} /></div><small className="session-note">{demoPlanUsage.seats.used} of {demoPlanUsage.seats.total} seats used</small></div>
-            <div><span>Queries this period</span><div className="score-track"><div className="score-fill good" style={{ width: '50%' }} /></div><small className="session-note">{demoPlanUsage.queries.used} of {demoPlanUsage.queries.total}</small></div>
-            <div><span>Storage</span><div className="score-track"><div className="score-fill fair" style={{ width: '48%' }} /></div><small className="session-note">{demoPlanUsage.storage.used} of {demoPlanUsage.storage.total}</small></div>
+            <div><span>{t('plans.seats')}</span><div className="score-track"><div className="score-fill good" style={{ width: '70%' }} /></div><small className="session-note">{t('plans.seatsUsed', { used: demoPlanUsage.seats.used, total: demoPlanUsage.seats.total })}</small></div>
+            <div><span>{t('plans.queriesThisPeriod')}</span><div className="score-track"><div className="score-fill good" style={{ width: '50%' }} /></div><small className="session-note">{t('plans.ofTotal', { used: demoPlanUsage.queries.used, total: demoPlanUsage.queries.total })}</small></div>
+            <div><span>{t('plans.storage')}</span><div className="score-track"><div className="score-fill fair" style={{ width: '48%' }} /></div><small className="session-note">{t('plans.ofTotal', { used: demoPlanUsage.storage.used, total: demoPlanUsage.storage.total })}</small></div>
           </div>
         </div>
-        <PendingNotice>Real usage metering must be performed by the backend. Until a metering contract exists, limits above are samples.</PendingNotice>
+        <PendingNotice>{t('plans.pending')}</PendingNotice>
       </ModuleState>
     </Panel>
   );
 }
 
 export function SubscriptionPage({ state, actions, notify }: PageContext) {
+  const { t } = useI18n();
   const [confirmChange, setConfirmChange] = useState(false);
   return (
     <Panel className="page-panel">
-      <PageHeader icon={Receipt} eyebrow="SAAS MANAGEMENT" title="Subscription" description="Current plan, status, and planned upgrade/downgrade flow." />
+      <PageHeader icon={Receipt} eyebrow={t('section.saas').toUpperCase()} title={t('nav.subscription')} description={t('sub.desc')} />
       <ModuleState state={state} actions={actions}>
-        <SaaSDemoStrip>No billing provider is integrated. The subscription below is a sample, and plan changes cannot be executed.</SaaSDemoStrip>
+        <SaaSDemoStrip>{t('sub.demoStrip')}</SaaSDemoStrip>
 
         <div className="module-stats">
-          <MiniStat label="Current plan" value={demoPlanUsage.plan} detail="Sample subscription" icon={Tag} />
-          <MiniStat label="Status" value="Active (sample)" detail="Not verified against a billing system" icon={CheckCircle2} tone="green" />
-          <MiniStat label="Renewal" value="Jan 01, 2027 (sample)" detail="No billing contract connected" icon={Receipt} tone="orange" />
+          <MiniStat label={t('sub.currentPlan')} value={demoPlanUsage.plan} detail={t('sub.sampleSub')} icon={Tag} />
+          <MiniStat label={t('sub.status')} value={t('sub.activeSample')} detail={t('sub.notVerifiedBilling')} icon={CheckCircle2} tone="green" />
+          <MiniStat label={t('sub.renewal')} value={t('sub.renewalSample')} detail={t('sub.noBillingContract')} icon={Receipt} tone="orange" />
         </div>
 
         <div className="technical-panel">
-          <div className="technical-header"><div><h3>Plan options</h3><p>Planned upgrade/downgrade interface. No prices are shown because none are known — pricing comes from a billing contract, not assumptions.</p></div></div>
+          <div className="technical-header"><div><h3>{t('sub.optionsTitle')}</h3><p>{t('sub.optionsDesc')}</p></div></div>
           <div className="deployment-cards" style={{ margin: '4px 18px 12px' }}>
-            <div className="deployment-card"><Tag size={18} /><strong>Starter</strong><span>Smaller teams. Limits shown once billing is connected.</span></div>
-            <div className="deployment-card selected"><Tag size={18} /><strong>Enterprise (current, sample)</strong><span>Full platform. Limits shown once billing is connected.</span></div>
+            <div className="deployment-card"><Tag size={18} /><strong>{t('sub.starter')}</strong><span>{t('sub.starterDesc')}</span></div>
+            <div className="deployment-card selected"><Tag size={18} /><strong>{t('sub.enterprise')}</strong><span>{t('sub.enterpriseDesc')}</span></div>
           </div>
-          <button className="secondary-button" style={{ margin: '0 18px 14px' }} onClick={() => setConfirmChange(true)}>Change plan</button>
+          <button className="secondary-button" style={{ margin: '0 18px 14px' }} onClick={() => setConfirmChange(true)}>{t('sub.changePlan')}</button>
         </div>
 
-        <PendingNotice>Subscriptions, renewals, trials, and plan changes require a verified backend billing contract. Nothing here takes payment or commits to a plan.</PendingNotice>
+        <PendingNotice>{t('sub.pending')}</PendingNotice>
       </ModuleState>
       {confirmChange && (
         <ConfirmDialog
-          title="Plan changes are unavailable"
-          body="No billing provider is connected, so this dialog cannot change your plan. In the finished flow it would summarize the change, proration, and billing date before asking for confirmation."
-          confirmLabel="Understood"
-          onConfirm={() => { setConfirmChange(false); notify('Nothing was changed — billing is not connected yet'); }}
+          title={t('sub.dialogTitle')}
+          body={t('sub.dialogBody')}
+          confirmLabel={t('common.understood')}
+          onConfirm={() => { setConfirmChange(false); notify(t('sub.dialogToast')); }}
           onCancel={() => setConfirmChange(false)}
         />
       )}
@@ -89,13 +92,14 @@ export function SubscriptionPage({ state, actions, notify }: PageContext) {
 }
 
 export function BillingPage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   return (
     <Panel className="page-panel">
-      <PageHeader icon={CreditCard} eyebrow="SAAS MANAGEMENT" title="Billing" description="Billing history and invoice presentation." />
+      <PageHeader icon={CreditCard} eyebrow={t('section.saas').toUpperCase()} title={t('nav.billing')} description={t('billing.desc')} />
       <ModuleState state={state} actions={actions}>
-        <SaaSDemoStrip>Invoices below are sample documents. No payment information is handled or stored in this frontend, and no invoice can be downloaded.</SaaSDemoStrip>
+        <SaaSDemoStrip>{t('billing.demoStrip')}</SaaSDemoStrip>
         <DataTable
-          columns={['Invoice', 'Period', 'Amount', 'Status', 'Download']}
+          columns={[t('billing.colInvoice'), t('billing.colPeriod'), t('billing.colAmount'), t('billing.colStatus'), t('billing.colDownload')]}
           rows={demoInvoices.map((invoice) => ({
             key: invoice.id,
             cells: [
@@ -103,29 +107,30 @@ export function BillingPage({ state, actions }: PageContext) {
               invoice.period,
               invoice.amount,
               <StatusTag key="s" status={invoice.status === 'Paid' ? 'Paid' : 'Pending'} />,
-              <span key="d" className="not-instrumented">Unavailable</span>,
+              <span key="d" className="not-instrumented">{t('common.unavailable')}</span>,
             ],
           }))}
         />
-        <PendingNotice>Invoices, payment methods, and billing history require a verified backend billing contract. Payment card details are never entered or stored in this frontend.</PendingNotice>
+        <PendingNotice>{t('billing.pending')}</PendingNotice>
       </ModuleState>
     </Panel>
   );
 }
 
 export function IntegrationsPage({ state, actions }: PageContext) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const filtered = demoIntegrations
     .filter((integration) => `${integration.name} ${integration.description}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <Panel className="page-panel">
-      <PageHeader icon={Plug} eyebrow="SAAS MANAGEMENT" title="Integrations" description="Directory of planned integrations, their status, and configuration surface." />
+      <PageHeader icon={Plug} eyebrow={t('section.saas').toUpperCase()} title={t('nav.integrations')} description={t('integrations.desc')} />
       <ModuleState state={state} actions={actions}>
-        <SaaSDemoStrip>Every integration below is unavailable: no integration service is connected, so none can be installed, configured, or activated from this frontend.</SaaSDemoStrip>
-        <FilterBar value={filter} onChange={setFilter} placeholder="Search integrations" />
+        <SaaSDemoStrip>{t('integrations.demoStrip')}</SaaSDemoStrip>
+        <FilterBar value={filter} onChange={setFilter} placeholder={t('integrations.searchPlaceholder')} />
         <DataTable
-          columns={['Integration', 'Description', 'Category', 'Status', 'Config']}
+          columns={[t('integrations.colIntegration'), t('integrations.colDescription'), t('integrations.colCategory'), t('integrations.colStatus'), t('integrations.colConfig')]}
           rows={filtered.map((integration) => ({
             key: integration.id,
             cells: [
@@ -133,7 +138,7 @@ export function IntegrationsPage({ state, actions }: PageContext) {
               integration.description,
               integration.category,
               <StatusTag key="s" status="Open" />,
-              <button key="c" className="text-link" onClick={() => setOpenId(openId === integration.id ? null : integration.id)}>{openId === integration.id ? 'Hide' : 'View'}</button>,
+              <button key="c" className="text-link" onClick={() => setOpenId(openId === integration.id ? null : integration.id)}>{openId === integration.id ? t('common.hide') : t('common.view')}</button>,
             ],
           }))}
         />
@@ -142,34 +147,35 @@ export function IntegrationsPage({ state, actions }: PageContext) {
           if (!integration) return null;
           return (
             <div className="collection-detail">
-              <div className="execution-detail-head"><strong>{integration.name}</strong><span className="not-instrumented">Not connected</span></div>
+              <div className="execution-detail-head"><strong>{integration.name}</strong><span className="not-instrumented">{t('common.notConnected')}</span></div>
               <span>{integration.description}</span>
               <div className="collection-detail-meta">
-                <span><Globe size={13} /> Category: {integration.category}</span>
-                <span><Activity size={13} /> Activity: none recorded (not connected)</span>
+                <span><Globe size={13} /> {t('integrations.categoryMeta', { value: integration.category })}</span>
+                <span><Activity size={13} /> {t('integrations.activityMeta')}</span>
               </div>
-              <span>Configuration fields (workspace mapping, channels, credentials) will appear here once the integration service exists. No credentials are ever requested or stored in the browser.</span>
+              <span>{t('integrations.detailNote')}</span>
             </div>
           );
         })()}
-        <PendingNotice>Integration installation, configuration, and activity tracking require verified backend contracts. Nothing is connected from the frontend.</PendingNotice>
+        <PendingNotice>{t('integrations.pending')}</PendingNotice>
       </ModuleState>
     </Panel>
   );
 }
 
 export function ApiKeysPage({ state, actions, notify }: PageContext) {
+  const { t } = useI18n();
   const [label, setLabel] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeId, setRevokeId] = useState<string | null>(null);
   const revokeKey = demoApiKeys.find((key) => key.id === revokeId) ?? null;
   return (
     <Panel className="page-panel">
-      <PageHeader icon={KeyRound} eyebrow="SAAS MANAGEMENT" title="API Keys" description="Key management interface. No real secret is ever created, displayed, or stored here." action="Create key" onAction={() => { setLabel(''); setCreateOpen(true); }} />
+      <PageHeader icon={KeyRound} eyebrow={t('section.saas').toUpperCase()} title={t('nav.apiKeys')} description={t('apikeys.desc')} action={t('apikeys.createAction')} onAction={() => { setLabel(''); setCreateOpen(true); }} />
       <ModuleState state={state} actions={actions}>
-        <SaaSDemoStrip>Keys below are sample rows with masked prefixes only. The frontend never generates, displays, or stores secret values — real key material would be shown once by the backend at creation time and never again.</SaaSDemoStrip>
+        <SaaSDemoStrip>{t('apikeys.demoStrip')}</SaaSDemoStrip>
         <DataTable
-          columns={['Label', 'Key', 'Created', 'Last used', 'Status', 'Revoke']}
+          columns={[t('apikeys.colLabel'), t('apikeys.colKey'), t('apikeys.colCreated'), t('apikeys.colLastUsed'), t('apikeys.colStatus'), t('apikeys.colRevoke')]}
           rows={demoApiKeys.map((key) => ({
             key: key.id,
             cells: [
@@ -178,36 +184,36 @@ export function ApiKeysPage({ state, actions, notify }: PageContext) {
               key.created,
               key.lastUsed,
               <StatusTag key="s" status={key.status} />,
-              <button key="r" className="text-link" onClick={() => setRevokeId(key.id)}>Revoke</button>,
+              <button key="r" className="text-link" onClick={() => setRevokeId(key.id)}>{t('apikeys.revoke')}</button>,
             ],
           }))}
         />
         <div className="technical-panel">
-          <div className="technical-header"><div><h3>Key handling rules</h3><p>How secrets are treated in this product.</p></div></div>
+          <div className="technical-header"><div><h3>{t('apikeys.rulesTitle')}</h3><p>{t('apikeys.rulesDesc')}</p></div></div>
           <div className="inspection-steps">
-            <div><KeyRound size={15} /> Secret values are never rendered in any table or dialog — only masked prefixes appear after creation.</div>
-            <div><Trash2 size={15} /> Revocation asks for confirmation and, once connected, is executed by the backend; the frontend cannot revoke by itself.</div>
-            <div><Globe size={15} /> Nothing is stored in browser storage: no secret, no token, no key material.</div>
+            <div><KeyRound size={15} /> {t('apikeys.rule1')}</div>
+            <div><Trash2 size={15} /> {t('apikeys.rule2')}</div>
+            <div><Globe size={15} /> {t('apikeys.rule3')}</div>
           </div>
         </div>
-        <PendingNotice>Key creation, rotation, permission scoping, and revocation require a verified backend contract. Buttons above explain this instead of producing fake keys.</PendingNotice>
+        <PendingNotice>{t('apikeys.pending')}</PendingNotice>
       </ModuleState>
 
       {createOpen && (
         <ConfirmDialog
-          title="Key creation is unavailable"
-          body={label.trim() ? `No backend key service is connected, so no key can be generated for "${label.trim()}". In the finished flow the secret would be shown exactly once here.` : 'Enter a label first — in the finished flow, the new key\u2019s secret would be shown exactly once after creation.'}
-          confirmLabel="Understood"
-          onConfirm={() => { setCreateOpen(false); notify('No key was created — key management is not connected yet'); }}
+          title={t('apikeys.createDialogTitle')}
+          body={label.trim() ? t('apikeys.createDialogBodyLabel', { label: label.trim() }) : t('apikeys.createDialogBodyEmpty')}
+          confirmLabel={t('common.understood')}
+          onConfirm={() => { setCreateOpen(false); notify(t('apikeys.createToast')); }}
           onCancel={() => setCreateOpen(false)}
         />
       )}
       {revokeKey && (
         <ConfirmDialog
-          title={`Revoke "${revokeKey.label}"?`}
-          body="Revocation requires a verified backend contract, so nothing will actually be revoked. In the finished flow this would permanently disable the key for all systems using it."
-          confirmLabel="Confirm revocation (inactive)"
-          onConfirm={() => { setRevokeId(null); notify(`Revocation for "${revokeKey.label}" was not executed — key management is not connected yet`); }}
+          title={t('apikeys.revokeDialogTitle', { label: revokeKey.label })}
+          body={t('apikeys.revokeDialogBody')}
+          confirmLabel={t('apikeys.revokeConfirm')}
+          onConfirm={() => { setRevokeId(null); notify(t('apikeys.revokeToast', { label: revokeKey.label })); }}
           onCancel={() => setRevokeId(null)}
         />
       )}
@@ -216,23 +222,30 @@ export function ApiKeysPage({ state, actions, notify }: PageContext) {
 }
 
 export function WebhooksPage({ state, actions, notify }: PageContext) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [url, setUrl] = useState('');
-  const [events, setEvents] = useState('query.completed');  const filtered = demoWebhooks.filter((webhook) => `${webhook.url} ${webhook.events}`.toLowerCase().includes(filter.toLowerCase()));
+  const [events, setEvents] = useState('query.completed');
+  const filtered = demoWebhooks.filter((webhook) => `${webhook.url} ${webhook.events}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <Panel className="page-panel">
-      <PageHeader icon={Webhook} eyebrow="SAAS MANAGEMENT" title="Webhooks" description="Endpoint directory, event subscriptions, and delivery history. No event has ever been delivered." action="Add webhook" onAction={() => { setUrl(''); setFormOpen(true); }} />
+      <PageHeader icon={Webhook} eyebrow={t('section.saas').toUpperCase()} title={t('nav.webhooks')} description={t('webhooks.desc')} action={t('webhooks.addAction')} onAction={() => { setUrl(''); setFormOpen(true); }} />
       <ModuleState state={state} actions={actions}>
-        <SaaSDemoStrip>Webhooks below are sample endpoints. No delivery has occurred and none can be triggered: registration and delivery require a verified backend contract.</SaaSDemoStrip>
-        <FilterBar value={filter} onChange={setFilter} placeholder="Search endpoints" />
+        <SaaSDemoStrip>{t('webhooks.demoStrip')}</SaaSDemoStrip>
+        <FilterBar value={filter} onChange={setFilter} placeholder={t('webhooks.searchPlaceholder')} />
         <DataTable
-          columns={['Endpoint', 'Events', 'Status', 'Last delivery', 'Details']}
+          columns={[t('webhooks.colEndpoint'), t('webhooks.colEvents'), t('webhooks.colStatus'), t('webhooks.colLastDelivery'), t('webhooks.colDetails')]}
           rows={filtered.map((webhook) => ({
             key: webhook.id,
-            cells: [<code key="u">{webhook.url}</code>, webhook.events, <StatusTag key="s" status={webhook.status} />, webhook.lastDelivery,
-              <button key="d" className="text-link" onClick={() => setOpenId(openId === webhook.id ? null : webhook.id)}>{openId === webhook.id ? 'Hide' : 'View'}</button>],
+            cells: [
+              <code key="u">{webhook.url}</code>,
+              webhook.events,
+              <StatusTag key="s" status={webhook.status} />,
+              webhook.lastDelivery,
+              <button key="d" className="text-link" onClick={() => setOpenId(openId === webhook.id ? null : webhook.id)}>{openId === webhook.id ? t('common.hide') : t('common.view')}</button>,
+            ],
           }))}
         />
         {openId && (() => {
@@ -242,32 +255,32 @@ export function WebhooksPage({ state, actions, notify }: PageContext) {
             <div className="collection-detail">
               <div className="execution-detail-head"><strong>{webhook.url}</strong><StatusTag status={webhook.status} /></div>
               <div className="collection-detail-meta">
-                <span><Link2 size={13} /> Subscribed: {webhook.events}</span>
-                <span><Activity size={13} /> Last delivery: {webhook.lastDelivery} (sample)</span>
+                <span><Link2 size={13} /> {t('webhooks.subscribedMeta', { events: webhook.events })}</span>
+                <span><Activity size={13} /> {t('webhooks.lastDeliveryMeta', { value: webhook.lastDelivery })}</span>
               </div>
               <div className="technical-panel" style={{ margin: 0, padding: '10px 0 0' }}>
-                <div className="technical-header" style={{ padding: '0 0 8px' }}><div><h3 style={{ fontSize: 11 }}>Delivery history</h3><p>Delivery attempts, response codes, and retry state appear here once a webhook contract exists.</p></div></div>
+                <div className="technical-header" style={{ padding: '0 0 8px' }}><div><h3 style={{ fontSize: 11 }}>{t('webhooks.historyTitle')}</h3><p>{t('webhooks.historyDesc')}</p></div></div>
                 <DataTable
-                  columns={['Event', 'Response', 'Attempts', 'Outcome']}
+                  columns={[t('webhooks.colEvent'), t('webhooks.colResponse'), t('webhooks.colAttempts'), t('webhooks.colOutcome')]}
                   rows={demoWebhookDeliveries.map((delivery) => ({
                     key: delivery.id,
                     cells: [delivery.event, delivery.response, delivery.attempts, <StatusTag key="o" status={delivery.outcome} />],
                   }))}
                 />
-                <span className="table-footnote">Sample delivery rows — no real event was sent to any endpoint.</span>
+                <span className="table-footnote">{t('webhooks.historyFootnote')}</span>
               </div>
             </div>
           );
         })()}
-        <PendingNotice>Webhook registration, event delivery, retries, and signed payloads require a verified backend contract. Nothing above pretends a delivery happened.</PendingNotice>
+        <PendingNotice>{t('webhooks.pending')}</PendingNotice>
       </ModuleState>
 
       {formOpen && (
         <ConfirmDialog
-          title="Webhook creation is unavailable"
-          body={url.trim() ? `No webhook service is connected, so ${url.trim()} cannot be registered for "${events}". In the finished flow this form would also collect a signing secret, which the backend generates — never the browser.` : 'Enter an endpoint URL first. In the finished flow the backend generates the signing secret; the browser never creates one.'}
-          confirmLabel="Understood"
-          onConfirm={() => { setFormOpen(false); setEvents('query.completed'); notify('No webhook was registered — the webhook service is not connected yet'); }}
+          title={t('webhooks.dialogTitle')}
+          body={url.trim() ? t('webhooks.dialogBodyUrl', { url: url.trim(), events }) : t('webhooks.dialogBodyEmpty')}
+          confirmLabel={t('common.understood')}
+          onConfirm={() => { setFormOpen(false); setEvents('query.completed'); notify(t('webhooks.dialogToast')); }}
           onCancel={() => setFormOpen(false)}
         />
       )}

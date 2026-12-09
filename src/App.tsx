@@ -8,14 +8,11 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
-  Monitor,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Palette,
   RefreshCw,
   Search,
-  Sun,
   X,
 } from 'lucide-react';
 import { apiConfig } from '@/lib/api';
@@ -26,28 +23,26 @@ import { DataModeBadge } from '@/components/data-badge';
 import { navSections, allPages, type PageKey } from '@/nav';
 import { renderPage } from '@/pages/registry';
 import { demoOrganizations } from '@/data/demo';
-import { THEMES, type AppearanceMode, type ThemeId } from '@/theme';
+import { THEMES } from '@/theme';
 import { LOCALES, useI18n, useTheme } from '@/i18n/config';
 import type { DemoState } from '@/types';
 
 type PreviewState = DemoState;
 
-const APPEARANCE_ICONS: Record<AppearanceMode, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
-
-function useMenuCloser(ref: React.RefObject<HTMLElement | null>, close: () => void, open: boolean) {
+function useMenuCloser(ref: React.RefObject<HTMLElement | null>, setOpen: (open: boolean) => void, open: boolean) {
   useEffect(() => {
     if (!open) return;
     const onClick = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) close();
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
-  }, [open, close, ref]);
+  }, [open, setOpen, ref]);
 }
 
 export default function App() {
   const { t, locale, setLocale } = useI18n();
-  const { themeId, appearance, resolvedAppearance, setThemeId, setAppearance } = useTheme();
+  const { themeId, setThemeId } = useTheme();
 
   const [activePage, setActivePage] = useState<PageKey>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -135,7 +130,7 @@ export default function App() {
   }, [searchQuery, t]);
 
   return (
-    <div className="app-shell" data-appearance={resolvedAppearance}>
+    <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''} ${navCollapsed ? 'nav-collapsed' : ''}`}>
         <div className="brand-row">
           <div className="brand-mark" aria-label={t('app.brand')}><span>K</span></div>
@@ -219,40 +214,27 @@ export default function App() {
               </button>
               {themeMenuOpen && (
                 <div className="header-popover" role="menu" aria-label={t('theme.title')}>
-                  <div className="popover-section" role="group" aria-label={t('theme.appearance')}>
-                    {(['light', 'dark', 'system'] as AppearanceMode[]).map((mode) => {
-                      const Icon = APPEARANCE_ICONS[mode];
+                  <div className="popover-head"><span>{t('theme.title')}</span></div>
+                  <div className="popover-themes" role="group" aria-label={t('theme.title')}>
+                    {THEMES.map((theme) => {
+                      const themeName = t(`themeName.${theme.id}`);
                       return (
                         <button
-                          key={mode}
+                          key={theme.id}
                           role="menuitemradio"
-                          aria-checked={appearance === mode}
-                          className={`popover-appearance ${appearance === mode ? 'selected' : ''}`}
-                          onClick={() => setAppearance(mode)}
+                          aria-checked={themeId === theme.id}
+                          className={`theme-option ${themeId === theme.id ? 'selected' : ''}`}
+                          onClick={() => { setThemeId(theme.id); setThemeMenuOpen(false); }}
+                          aria-label={t('theme.selectTheme', { name: themeName })}
                         >
-                          <Icon size={14} /> {t(`theme.${mode}`)}
+                          <span className="theme-swatch">
+                            {theme.swatch.map((color) => <i key={color} style={{ background: color }} />)}
+                          </span>
+                          <span className="theme-name">{themeName}</span>
+                          {themeId === theme.id && <span className="theme-check" aria-hidden="true">✓</span>}
                         </button>
                       );
                     })}
-                  </div>
-                  <p className="popover-note">{appearance === 'system' ? t('theme.followsSystem') : ''}</p>
-                  <div className="popover-themes" role="group" aria-label={t('theme.title')}>
-                    {THEMES.map((theme) => (
-                      <button
-                        key={theme.id}
-                        role="menuitemradio"
-                        aria-checked={themeId === theme.id}
-                        className={`theme-option ${themeId === theme.id ? 'selected' : ''}`}
-                        onClick={() => { setThemeId(theme.id as ThemeId); setAppearance(theme.appearance); }}
-                        aria-label={t('theme.selectTheme', { name: theme.id })}
-                      >
-                        <span className="theme-swatch">
-                          {theme.swatch.map((color) => <i key={color} style={{ background: color }} />)}
-                        </span>
-                        <span className="theme-name">{t(`themeName.${theme.id}`)}</span>
-                        {themeId === theme.id && <span className="theme-check" aria-hidden="true">✓</span>}
-                      </button>
-                    ))}
                   </div>
                 </div>
               )}

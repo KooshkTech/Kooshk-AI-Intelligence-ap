@@ -1,20 +1,37 @@
 import { createContext, useContext } from 'react';
 import type { AppearanceMode, ThemeId } from '@/theme';
 
-export type Locale = 'en' | 'fi' | 'ar' | 'de' | 'fr' | 'es' | 'zh';
+export type Locale = 'en' | 'fi';
 
 export const LOCALES: { code: Locale; nativeName: string; dir: 'ltr' | 'rtl' }[] = [
   { code: 'en', nativeName: 'English', dir: 'ltr' },
   { code: 'fi', nativeName: 'Suomi', dir: 'ltr' },
-  { code: 'ar', nativeName: 'العربية', dir: 'rtl' },
-  { code: 'de', nativeName: 'Deutsch', dir: 'ltr' },
-  { code: 'fr', nativeName: 'Français', dir: 'ltr' },
-  { code: 'es', nativeName: 'Español', dir: 'ltr' },
-  { code: 'zh', nativeName: '中文', dir: 'ltr' },
 ];
 
 export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_STORAGE_KEY = 'kooshk.locale';
+
+const LOCALE_CODES = new Set<string>(LOCALES.map((locale) => locale.code));
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && LOCALE_CODES.has(value);
+}
+
+export function readStoredLocale(): Locale {
+  try {
+    const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return isLocale(stored) ? stored : DEFAULT_LOCALE;
+  } catch {
+    return DEFAULT_LOCALE;
+  }
+}
+
+export function interpolate(template: string, params: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const value = params[key];
+    return value === undefined ? match : String(value);
+  });
+}
 
 export type Translations = Record<string, string>;
 
